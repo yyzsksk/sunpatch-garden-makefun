@@ -1,12 +1,14 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Sunpatch Garden — a complete, original gardening game (Node 22, standard
+// library only). The game is this directory's game/ folder: plain static
+// files a desktop browser loads fully offline (game/index.html and its ES
+// modules, no library and no network request). The gardener tends 15 soil
+// beds across a 24-day season: six crops at four growth stages, a watering
+// can carried in hand, a seed shelf and harvest baskets, market orders and
+// the season calendar, all drawn on one canvas with synthesised sounds.
+// This program hands the game in: it copies game/ and screenshots/ from
+// beside this file to /output and writes /output/dossier.json, the summary
+// the judge reads, with the vendored make.fun library. The four
+// screenshots are real renders of the game's own ?shot= scenes.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -23,6 +25,15 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 mkdirSync(out, { recursive: true });
+
+// Sunpatch Garden's own hand-in note: name the game and count the real
+// screenshots going in, so a local run's log says what was handed over
+// before the dossier caps below have their say.
+const sunpatchShots = existsSync(join(here, 'screenshots'))
+  ? readdirSync(join(here, 'screenshots')).filter((name) => /\.(png|jpe?g)$/i.test(name)).length
+  : 0;
+console.log(`Sunpatch Garden: handing in the game with ${sunpatchShots} screenshot(s).`);
+
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
