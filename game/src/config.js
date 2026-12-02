@@ -41,7 +41,33 @@ export const CROPS = [
   { id: 'sunflower', name: 'Sunflower', icon: '🌻', seedCost: 4, sell: 13, grow: 36, thirst: 0.45, colour: '#f6c945', leaf: '#4a9e57' },
   { id: 'pumpkin', name: 'Pumpkin', icon: '🎃', seedCost: 8, sell: 26, grow: 62, thirst: 0.7, colour: '#ef7d1a', leaf: '#3c8a46' },
   { id: 'lavender', name: 'Lavender', icon: '💜', seedCost: 7, sell: 22, grow: 54, thirst: 0.35, colour: '#9b7ed9', leaf: '#6a9a6f' },
+  { id: 'corn', name: 'Corn', icon: '🌽', seedCost: 6, sell: 19, grow: 50, thirst: 0.65, colour: '#f7d038', leaf: '#4f9e4d' },
+  { id: 'grapes', name: 'Grapes', icon: '🍇', seedCost: 9, sell: 28, grow: 66, thirst: 0.75, colour: '#7d4fc9', leaf: '#3f7d44' },
 ];
+
+/** The year in one garden: four seasons of six days, each with its own sky. */
+export const SEASONS = [
+  { id: 'spring', name: 'Spring', icon: '🌸', growth: 1.05 },
+  { id: 'summer', name: 'Summer', icon: '☀️', growth: 1.2 },
+  { id: 'autumn', name: 'Autumn', icon: '🍂', growth: 1.0 },
+  { id: 'winter', name: 'Winter', icon: '❄️', growth: 0.72 },
+];
+export function seasonOf(day) {
+  return SEASONS[Math.min(3, Math.floor((day - 1) / 6))];
+}
+
+/** Garden feats: small triumphs the game celebrates and the end screen lists. */
+export const FEATS = [
+  { id: 'first', name: 'First Harvest', icon: '🌱' },
+  { id: 'full', name: 'Full Garden — all 15 beds planted', icon: '🌼' },
+  { id: 'orders3', name: 'Market Friend — 3 orders delivered', icon: '🚚' },
+  { id: 'rich', name: 'Golden Purse — 200 coins banked', icon: '👛' },
+  { id: 'harvest20', name: 'Basket Brimming — 20 crops harvested', icon: '🧺' },
+  { id: 'pest', name: 'Pest Patrol — 5 pests cleared', icon: '🐞' },
+  { id: 'rainbow', name: 'Rainbow Beds — 6 crop kinds at once', icon: '🌈' },
+  { id: 'goldcan', name: 'Golden Can owner', icon: '🏆' },
+];
+export const GOLD_CAN_COST = 60;
 export const CROP_BY_ID = Object.fromEntries(CROPS.map((c) => [c.id, c]));
 
 export const TOOLS = [

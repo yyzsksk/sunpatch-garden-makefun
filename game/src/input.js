@@ -17,6 +17,8 @@ export const ACTION_SEED_5 = 4096;
 export const ACTION_SEED_6 = 8192;
 export const ACTION_INTERACT = 16384;
 export const ACTION_HELP = 32768;
+export const ACTION_SEED_7 = 65536;
+export const ACTION_SEED_8 = 131072;
 
 const KEY_ACTIONS = new Map([
   ['Space', ACTION_CONFIRM | ACTION_INTERACT],
@@ -35,6 +37,8 @@ const KEY_ACTIONS = new Map([
   ['Digit4', ACTION_SEED_4],
   ['Digit5', ACTION_SEED_5],
   ['Digit6', ACTION_SEED_6],
+  ['Digit7', ACTION_SEED_7],
+  ['Digit8', ACTION_SEED_8],
   ['Slash', ACTION_HELP],
 ]);
 

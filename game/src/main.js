@@ -15,7 +15,8 @@ import {
 import {
   ACTION_CONFIRM, ACTION_HELP, ACTION_NEXT_DAY, ACTION_PAUSE,
   ACTION_SEED_1, ACTION_SEED_2, ACTION_SEED_3, ACTION_SEED_4,
-  ACTION_SEED_5, ACTION_SEED_6, ACTION_TOOL_HARVEST, ACTION_TOOL_SEED,
+  ACTION_SEED_5, ACTION_SEED_6, ACTION_SEED_7, ACTION_SEED_8,
+  ACTION_TOOL_HARVEST, ACTION_TOOL_SEED,
   ACTION_TOOL_TEND, ACTION_TOOL_WATER, ACTION_INTERACT, createInput,
 } from './input.js';
 import {
@@ -140,6 +141,7 @@ function runGame() {
       if (zone.kind === 'tool') s.tool = zone.id;
       else if (zone.kind === 'seedRow') { s.seedId = zone.id; s.tool = 'seed'; }
       else if (zone.kind === 'buy') applyEvent(world.buySeed(zone.id));
+      else if (zone.kind === 'goldcan') applyEvent(world.buyGoldenCan());
       else if (zone.kind === 'sell') applyEvent(world.sellHarvest(zone.id));
       else if (zone.kind === 'deliver') { const e = world.deliverOrders(); if (e) blip('order'); }
       else if (zone.kind === 'sleep') { const e = world.nextDay(); blip('day'); if (!finishIfOver() && e) announce(s.message); }
@@ -160,7 +162,7 @@ function runGame() {
     if (screen !== SCREEN_PLAY) return;
     if (actions & ACTION_HELP) { screen = SCREEN_HELP; return; }
     if (actions & ACTION_NEXT_DAY) { world.nextDay(); blip('day'); finishIfOver(); }
-    const seedActions = [ACTION_SEED_1, ACTION_SEED_2, ACTION_SEED_3, ACTION_SEED_4, ACTION_SEED_5, ACTION_SEED_6];
+    const seedActions = [ACTION_SEED_1, ACTION_SEED_2, ACTION_SEED_3, ACTION_SEED_4, ACTION_SEED_5, ACTION_SEED_6, ACTION_SEED_7, ACTION_SEED_8];
     seedActions.forEach((flag, i) => {
       if (actions & flag) { s.seedId = CROPS[i].id; s.tool = 'seed'; }
     });

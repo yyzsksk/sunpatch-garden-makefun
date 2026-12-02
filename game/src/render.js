@@ -4,8 +4,8 @@
 // carries the watering can, and the right panel is the game's paperwork:
 // the season calendar, the seed shelf, the harvest baskets and the orders.
 import {
-  CROP_BY_ID, CROPS, FIELD, FONT, GOAL_COINS, PALETTE, PANEL,
-  SEASON_DAYS, TOOLS, plotRect,
+  CROP_BY_ID, CROPS, FEATS, FIELD, FONT, GOAL_COINS, GOLD_CAN_COST,
+  PALETTE, PANEL, SEASON_DAYS, SEASONS, TOOLS, plotRect, seasonOf,
 } from './config.js';
 import { stageOf } from './world.js';
 
@@ -22,14 +22,15 @@ export function panelZones() {
     zones.push({ kind: 'tool', id: tool.id, x: PANEL.x + 14 + i * 126, y: 208, w: 118, h: 46 });
   });
   CROPS.forEach((crop, i) => {
-    const y = 284 + i * 30;
-    zones.push({ kind: 'seedRow', id: crop.id, x: PANEL.x + 14, y, w: 372, h: 30 });
-    zones.push({ kind: 'buy', id: crop.id, x: PANEL.x + 394, y, w: 52, h: 30 });
-    zones.push({ kind: 'sell', id: crop.id, x: PANEL.x + 480, y, w: 34, h: 30 });
+    const y = 268 + i * 24;
+    zones.push({ kind: 'seedRow', id: crop.id, x: PANEL.x + 14, y, w: 372, h: 22 });
+    zones.push({ kind: 'buy', id: crop.id, x: PANEL.x + 394, y, w: 52, h: 22 });
+    zones.push({ kind: 'sell', id: crop.id, x: PANEL.x + 480, y, w: 34, h: 22 });
   });
-  zones.push({ kind: 'deliver', id: 'deliver', x: PANEL.x + 14, y: 540, w: 160, h: 38 });
-  zones.push({ kind: 'sleep', id: 'sleep', x: PANEL.x + 186, y: 540, w: 160, h: 38 });
-  zones.push({ kind: 'help', id: 'help', x: PANEL.x + 358, y: 540, w: 156, h: 38 });
+  zones.push({ kind: 'goldcan', id: 'goldcan', x: PANEL.x + 14, y: 468, w: 500, h: 26 });
+  zones.push({ kind: 'deliver', id: 'deliver', x: PANEL.x + 14, y: 556, w: 160, h: 32 });
+  zones.push({ kind: 'sleep', id: 'sleep', x: PANEL.x + 186, y: 556, w: 160, h: 32 });
+  zones.push({ kind: 'help', id: 'help', x: PANEL.x + 358, y: 556, w: 156, h: 32 });
   return zones;
 }
 
@@ -119,6 +120,60 @@ export function createRenderer(canvas) {
     ctx.fillRect(632, 76, 30, 42);
     text('🌷', 612, 66, 22, PALETTE.ink, 'center');
     text('🪴', 684, 108, 20, PALETTE.ink, 'center');
+    // The garden's furniture: an apple tree, a beehive, a scarecrow keeping
+    // watch over the beds, a duck pond and a flower border along the path.
+    ctx.fillStyle = '#7a4a21';
+    ctx.fillRect(18, 128, 10, 30);
+    ctx.fillStyle = '#3e8f4f';
+    ctx.beginPath(); ctx.arc(23, 118, 30, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e2483d';
+    for (const [ax, ay] of [[8, 108], [34, 98], [40, 126], [14, 132]]) {
+      ctx.beginPath(); ctx.arc(ax, ay, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    text('🐝', 566, 132, 18, PALETTE.ink, 'center');
+    ctx.fillStyle = '#f2c94c';
+    roundRect(ctx, 548, 108, 34, 24, 6); ctx.fill();
+    ctx.fillStyle = '#d8a812';
+    ctx.fillRect(548, 116, 34, 4);
+    const scx = 505; const scy = 122;
+    ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(scx, scy - 34); ctx.lineTo(scx, scy + 30); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(scx - 24, scy - 14); ctx.lineTo(scx + 24, scy - 14); ctx.stroke();
+    ctx.fillStyle = '#e8873a';
+    roundRect(ctx, scx - 13, scy - 32, 26, 30, 6); ctx.fill();
+    ctx.fillStyle = '#f2c29b';
+    ctx.beginPath(); ctx.arc(scx, scy - 40, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f2d06b';
+    ctx.beginPath(); ctx.ellipse(scx, scy - 47, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#9fd4ea';
+    ctx.beginPath(); ctx.ellipse(120, 700, 86, 16, 0, 0, Math.PI * 2); ctx.fill();
+    text('🦆', 120, 706, 18, PALETTE.ink, 'center');
+    for (let fx = 0; fx < 15; fx += 1) {
+      text(['🌷', '🌼', '🌺'][fx % 3], 240 + fx * 30, 706, 15, PALETTE.ink, 'center');
+    }
+    // Seasonal dressing: blossom drift, autumn leaves or the first snow.
+    const season = seasonOf(Math.min(state.day, SEASON_DAYS));
+    if (season.id === 'winter') {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fillRect(0, 118, 712, 10);
+      for (let i = 0; i < 22; i += 1) {
+        const x = (i * 149 + t * 22) % 700;
+        const y = 120 + ((i * 83 + t * 36) % 560);
+        ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (season.id === 'autumn') {
+      for (let i = 0; i < 10; i += 1) {
+        const x = (i * 197 + t * 16) % 700;
+        const y = 130 + ((i * 67 + t * 26) % 520);
+        text('🍂', x, y, 13, PALETTE.ink, 'center');
+      }
+    } else if (season.id === 'spring') {
+      for (let i = 0; i < 8; i += 1) {
+        const x = (i * 211 + t * 12) % 700;
+        const y = 130 + ((i * 59 + t * 18) % 480);
+        text('🌸', x, y, 12, PALETTE.ink, 'center');
+      }
+    }
   }
 
   function drawCrop(plot, rect, index) {
@@ -184,6 +239,18 @@ export function createRenderer(canvas) {
       ctx.beginPath(); ctx.ellipse(cx, base - 12, 26, 18, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(122,58,10,0.5)'; ctx.lineWidth = 2;
       for (const dx of [-12, 0, 12]) { ctx.beginPath(); ctx.moveTo(cx + dx, base - 28); ctx.lineTo(cx + dx, base + 4); ctx.stroke(); }
+    } else if (plot.crop === 'corn') {
+      for (const dx of [-12, 10]) {
+        ctx.beginPath(); ctx.ellipse(cx + dx, base - 26, 9, 20, dx * 0.02, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#3e8f4f'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx + dx - 8, base - 12); ctx.quadraticCurveTo(cx + dx, base - 30, cx + dx - 7, base - 44); ctx.stroke();
+      }
+    } else if (plot.crop === 'grapes') {
+      for (const [dx, dy] of [[-10, -34], [8, -40], [-2, -22]]) {
+        ctx.beginPath(); ctx.arc(cx + sway + dx, base + dy, 7, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = '#7a4a21'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(rect.x + 10, base - 58); ctx.lineTo(rect.x + rect.w - 10, base - 58); ctx.stroke();
     } else if (plot.crop === 'lavender') {
       ctx.strokeStyle = crop.colour; ctx.lineWidth = 4;
       for (const dx of [-14, 0, 14]) {
@@ -217,6 +284,7 @@ export function createRenderer(canvas) {
       }
       drawCrop(plot, r, i);
       if (plot.weed) text('🌿', r.x + 20, r.y + 26, 20, PALETTE.ink, 'center');
+      if (plot.pest) text('🐛', r.x + r.w - 20, r.y + r.h - 34, 19, PALETTE.ink, 'center');
       // Moisture meter under each bed.
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
       roundRect(ctx, r.x + 8, r.y + r.h - 12, r.w - 16, 6, 3); ctx.fill();
@@ -249,7 +317,7 @@ export function createRenderer(canvas) {
     ctx.save();
     ctx.translate(canX, y + 2);
     ctx.rotate(tilt);
-    ctx.fillStyle = '#3d9bd6';
+    ctx.fillStyle = state.goldenCan ? '#f2b824' : '#3d9bd6';
     roundRect(ctx, -11, -8, 22, 17, 4); ctx.fill();
     ctx.beginPath(); ctx.moveTo(g.face * 10, -4); ctx.lineTo(g.face * 20, 2); ctx.lineTo(g.face * 10, 4); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#2b7cb0'; ctx.lineWidth = 3;
@@ -271,14 +339,16 @@ export function createRenderer(canvas) {
     roundRect(ctx, 24, 14, 1200, 68, 14); ctx.fill();
     ctx.strokeStyle = PALETTE.panelEdge; ctx.lineWidth = 2;
     roundRect(ctx, 24, 14, 1200, 68, 14); ctx.stroke();
-    const season = state.day <= 12 ? '🌸 Spring' : '☀️ Summer';
+    const season = seasonOf(Math.min(state.day, SEASON_DAYS));
     text(`Sunpatch Garden`, 44, 58, 30, PALETTE.ink, 'left', true);
-    text(`📅 ${season} · Day ${Math.min(state.day, SEASON_DAYS)} of ${SEASON_DAYS}`, 330, 58, 24, PALETTE.ink, 'left', true);
-    // Calendar strip: one tick per day of the season, filled as days pass.
+    text(`📅 ${season.icon} ${season.name} · Day ${Math.min(state.day, SEASON_DAYS)} of ${SEASON_DAYS}`, 330, 58, 24, PALETTE.ink, 'left', true);
+    // Calendar strip: one tick per day of the year, tinted by its season.
+    const seasonTints = ['#f2a7c3', '#ffd94d', '#ef8f4d', '#a8cbe8'];
     for (let d = 0; d < SEASON_DAYS; d += 1) {
-      ctx.fillStyle = d < state.day - 1 ? PALETTE.good : d === state.day - 1 ? PALETTE.accent : '#e3d9c2';
+      ctx.fillStyle = d < state.day - 1 ? seasonTints[Math.floor(d / 6)] : d === state.day - 1 ? PALETTE.accent : '#e3d9c2';
       ctx.fillRect(640 + d * 13, 30, 9, 16);
     }
+    text('🌸☀️🍂❄️', 838, 68, 13, PALETTE.muted);
     text(`${state.weather.icon} ${state.weather.name}`, 640, 68, 18, PALETTE.muted);
     text(`🪙 ${state.coins}`, 1004, 58, 26, PALETTE.gold, 'left', true);
     text(`⚡ ${Math.round(state.energy)}`, 1108, 58, 22, PALETTE.ink, 'left', true);
@@ -296,7 +366,7 @@ export function createRenderer(canvas) {
     const px = PANEL.x + 16;
     text('🧰 Tools — click a bed to use', px, 132, 19, PALETTE.ink, 'left', true);
     text(`Tool keys: Q plant · W water · H harvest · T tend`, px, 154, 14, PALETTE.muted);
-    text(`Selected seed: ${CROP_BY_ID[state.seedId].icon} ${CROP_BY_ID[state.seedId].name} (keys 1–6 pick a seed row)`, px, 176, 15, PALETTE.ink);
+    text(`Selected seed: ${CROP_BY_ID[state.seedId].icon} ${CROP_BY_ID[state.seedId].name} (keys 1–8 pick a seed row)`, px, 176, 15, PALETTE.ink);
     for (const zone of panelZones().filter((z) => z.kind === 'tool')) {
       const active = state.tool === zone.id;
       ctx.fillStyle = active ? '#ffd94d' : '#f1e6cb';
@@ -305,23 +375,30 @@ export function createRenderer(canvas) {
       const tool = TOOLS.find((tl) => tl.id === zone.id);
       text(`${tool.icon} ${tool.name}`, zone.x + zone.w / 2, zone.y + 30, 18, PALETTE.ink, 'center', active);
     }
-    text('🌰 Seed shelf (click row to choose · Buy +2)      🧺 Harvest (Sell)', px, 282, 16, PALETTE.ink, 'left', true);
+    text('🌰 Seed shelf (click row to choose · Buy +2)      🧺 Harvest (Sell)', px, 262, 15, PALETTE.ink, 'left', true);
     CROPS.forEach((crop, i) => {
-      const y = 284 + i * 30;
+      const y = 268 + i * 24;
       if (state.seedId === crop.id) {
         ctx.fillStyle = 'rgba(255,217,77,0.45)';
-        roundRect(ctx, PANEL.x + 12, y - 2, 500, 32, 8); ctx.fill();
+        roundRect(ctx, PANEL.x + 12, y - 1, 500, 24, 7); ctx.fill();
       }
-      text(`${crop.icon} ${crop.name}`, PANEL.x + 18, y + 22, 17, PALETTE.ink);
-      text(`seeds ×${state.seeds[crop.id]}`, PANEL.x + 196, y + 22, 16, PALETTE.muted);
-      text(`grows ${Math.round(crop.grow / 10)}d`, PANEL.x + 292, y + 22, 14, PALETTE.muted);
-      ctx.fillStyle = '#e8f3e2'; roundRect(ctx, PANEL.x + 394, y, 52, 30, 8); ctx.fill();
-      text(`-${crop.seedCost}🪙`, PANEL.x + 420, y + 21, 14, PALETTE.ink, 'center');
-      text(`×${state.harvest[crop.id]}`, PANEL.x + 466, y + 22, 16, PALETTE.ink, 'center');
-      ctx.fillStyle = '#fdf0d5'; roundRect(ctx, PANEL.x + 452 + 28, y, 34, 30, 8); ctx.fill();
-      text(`+${crop.sell}`, PANEL.x + 497, y + 21, 13, PALETTE.gold, 'center', true);
+      text(`${crop.icon} ${crop.name}`, PANEL.x + 18, y + 17, 15, PALETTE.ink);
+      text(`seeds ×${state.seeds[crop.id]}`, PANEL.x + 196, y + 17, 14, PALETTE.muted);
+      text(`grows ${Math.round(crop.grow / 10)}d`, PANEL.x + 292, y + 17, 13, PALETTE.muted);
+      ctx.fillStyle = '#e8f3e2'; roundRect(ctx, PANEL.x + 394, y, 52, 22, 7); ctx.fill();
+      text(`-${crop.seedCost}🪙`, PANEL.x + 420, y + 16, 13, PALETTE.ink, 'center');
+      text(`×${state.harvest[crop.id]}`, PANEL.x + 466, y + 17, 14, PALETTE.ink, 'center');
+      ctx.fillStyle = '#fdf0d5'; roundRect(ctx, PANEL.x + 480, y, 34, 22, 7); ctx.fill();
+      text(`+${crop.sell}`, PANEL.x + 497, y + 16, 12, PALETTE.gold, 'center', true);
     });
-    text('📋 Market orders — harvest the basket, then Deliver', px, 484, 16, PALETTE.ink, 'left', true);
+    // The Golden Can upgrade strip.
+    ctx.fillStyle = state.goldenCan ? '#ffe98a' : '#f7ecd2';
+    roundRect(ctx, PANEL.x + 14, 468, 500, 26, 8); ctx.fill();
+    text(state.goldenCan
+      ? '🏆 Golden Can equipped — every watering fills the bed!'
+      : `✨ Golden Can upgrade — ${GOLD_CAN_COST}🪙: watering fills a bed completely (click to buy)`,
+    px, 486, 14, PALETTE.ink, 'left', !state.goldenCan);
+    text('📋 Market orders — harvest the basket, then Deliver', px, 512, 15, PALETTE.ink, 'left', true);
     // Up to two open orders (plus a just-delivered one) above the buttons.
     const shown = [...state.orders.filter((o) => o.done).slice(-1), ...state.orders.filter((o) => !o.done)].slice(0, 2);
     shown.forEach((order, i) => {
@@ -330,17 +407,17 @@ export function createRenderer(canvas) {
       const line = order.done
         ? `✅ ${crop.icon} ×${order.count} delivered (+${order.reward}🪙)`
         : `${crop.icon} ${crop.name} ×${order.count}  (have ${have})  → +${order.reward}🪙  by Day ${order.due}`;
-      text(line, px, 508 + i * 22, 15, order.done ? PALETTE.good : PALETTE.ink);
+      text(line, px, 530 + i * 18, 14, order.done ? PALETTE.good : PALETTE.ink);
     });
     for (const zone of panelZones().filter((z) => ['deliver', 'sleep', 'help'].includes(z.kind))) {
       ctx.fillStyle = zone.kind === 'sleep' ? '#bcd8f5' : zone.kind === 'deliver' ? '#cdeecf' : '#f1e6cb';
       roundRect(ctx, zone.x, zone.y, zone.w, zone.h, 10); ctx.fill();
       const label = zone.kind === 'sleep' ? '🌙 Sleep (next day)' : zone.kind === 'deliver' ? '🚚 Deliver orders' : '❓ How to play';
-      text(label, zone.x + zone.w / 2, zone.y + 27, 17, PALETTE.ink, 'center', true);
+      text(label, zone.x + zone.w / 2, zone.y + 22, 16, PALETTE.ink, 'center', true);
     }
-    text(`Harvested ${state.harvestedTotal} · Orders done ${state.ordersDone} · Earned ${state.earnedTotal}🪙`, px, 592, 15, PALETTE.muted);
-    text('Move: arrows / WASD · Space: use tool on the yellow bed · N: sleep', px, 618, 14, PALETTE.muted);
-    text('Keep soil blue (moist) — dry or weedy crops barely grow!', px, 644, 14, PALETTE.muted);
+    text(`Harvested ${state.harvestedTotal} · Orders ${state.ordersDone} · Earned ${state.earnedTotal}🪙 · Feats ${state.feats.length}/${FEATS.length} ${state.feats.map((id) => FEATS.find((f) => f.id === id)?.icon ?? '').join('')}`, px, 612, 14, PALETTE.muted);
+    text('Move: arrows / WASD · Space: use tool on the yellow bed · N: sleep', px, 636, 13, PALETTE.muted);
+    text('Dry, weedy or pest-eaten crops barely grow — tend them!', px, 658, 13, PALETTE.muted);
   }
 
   function drawMessage(state) {
@@ -393,27 +470,32 @@ export function createRenderer(canvas) {
     drawMessage(state);
     if (screen === SCREEN_TITLE) {
       panel('🌻 Sunpatch Garden 🌷', [
-        'A cosy season of sowing, watering and harvesting.',
-        'Tend 15 beds through Spring and Summer — 24 days in all.',
-        'Fill market orders, sell your baskets, reach 300 coins!',
+        'One garden, four seasons: a cosy year of growing.',
+        '8 crops, 15 beds, weather, pests and market orders.',
+        'Unlock 8 garden feats, buy the Golden Can, reach 300 coins!',
         `Best score so far: ${best}`,
       ], 'Press Space or click anywhere to start');
     } else if (screen === SCREEN_PAUSED) {
       panel('Paused', ['The garden waits, the weeds (mostly) wait too.'], 'Press P to keep gardening');
     } else if (screen === SCREEN_HELP) {
       panel('How to play', [
-        '1. Pick a seed row (keys 1–6), tool Plant (Q), click a bed.',
-        '2. Water (W) — crops grow only in moist, weed-free soil.',
-        '3. Tend (T) pulls weeds, or fertilises for a richer harvest.',
+        '1. Pick a seed row (keys 1–8), tool Plant (Q), click a bed.',
+        '2. Water (W) — crops grow only in moist, tended soil.',
+        '3. Tend (T) clears pests and weeds, or fertilises a crop.',
         '4. Harvest (H) ripe crops, Sell them or Deliver orders.',
         '5. Sleep (N) ends the day: overnight growth, new weather.',
+        '6. Seasons turn every 6 days — winter grows slowly!',
       ], 'Press P or click to return', 720);
     } else if (screen === SCREEN_OVER) {
-      panel(state.won ? '🏆 A Blooming Season!' : '🌻 Season Over', [
+      const featLine = state.feats.length > 0
+        ? `Garden feats ${state.feats.length}/${FEATS.length}: ${state.feats.map((id) => FEATS.find((f) => f.id === id)?.icon ?? '').join(' ')}`
+        : 'No feats this year — the garden believes in you anyway.';
+      panel(state.won ? '🏆 A Blooming Year!' : '🌻 The Year Ends', [
         `Coins in hand: ${state.coins}   ·   Goal: ${GOAL_COINS}`,
         `Harvested ${state.harvestedTotal} crops · Orders delivered ${state.ordersDone}`,
         `Total earned ${state.earnedTotal} coins · Best score ${best}`,
-        state.won ? 'The village feast is saved — Sunpatch shines!' : 'So close! Drier soil and earlier orders next season.',
+        featLine,
+        state.won ? 'The village feast is saved — Sunpatch shines!' : 'So close! Earlier orders and a Golden Can next year.',
       ], 'Press Space or click to garden again');
     }
   }

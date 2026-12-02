@@ -5,8 +5,9 @@
 // returns a short event string so the caller can play a sound and announce
 // what happened without the world knowing about screens.
 import {
-  CROP_BY_ID, CROPS, DAY_SECONDS, FERTILIZER_COST, GOAL_COINS,
-  PLOT_COUNT, SEASON_DAYS, START_COINS, START_ENERGY, WEATHERS,
+  CROP_BY_ID, CROPS, DAY_SECONDS, FEATS, FERTILIZER_COST, GOAL_COINS,
+  GOLD_CAN_COST, PLOT_COUNT, SEASON_DAYS, START_COINS, START_ENERGY,
+  WEATHERS, seasonOf,
 } from './config.js';
 import { pick } from './random.js';
 
@@ -24,7 +25,7 @@ export const EVENT_OVER = 'over';
 function emptyPlot() {
   return {
     crop: null, growth: 0, moisture: 35, weed: false, fertilized: false,
-    sparkle: 0,
+    pest: false, sparkle: 0,
   };
 }
 
@@ -63,6 +64,9 @@ export function createWorld(random) {
     harvestedTotal: 0,
     earnedTotal: 0,
     spentTotal: 0,
+    pestsCleared: 0,
+    goldenCan: false,
+    feats: [],
     selected: 6,
     gardener: { x: 330, y: 618, face: 1, watering: 0, walk: 0 },
     message: 'Welcome to Sunpatch! Plant seeds, water them, harvest when ripe.',
@@ -95,6 +99,9 @@ export function createWorld(random) {
     state.harvestedTotal = 0;
     state.earnedTotal = 0;
     state.spentTotal = 0;
+    state.pestsCleared = 0;
+    state.goldenCan = false;
+    state.feats = [];
     state.selected = 6;
     state.gardener.x = 330; state.gardener.y = 618;
     state.gardener.watering = 0;
@@ -107,6 +114,26 @@ export function createWorld(random) {
   function say(text, seconds = 4) {
     state.message = text;
     state.messageTime = seconds;
+  }
+
+  /** Award a garden feat once; the celebration replaces the plain message. */
+  function award(id) {
+    if (state.feats.includes(id)) return false;
+    const feat = FEATS.find((f) => f.id === id);
+    if (!feat) return false;
+    state.feats.push(id);
+    say(`${feat.icon} FEAT UNLOCKED: ${feat.name}!`, 5);
+    return true;
+  }
+
+  function checkFeats() {
+    if (state.harvestedTotal >= 1) award('first');
+    if (state.plots.every((p) => p.crop)) award('full');
+    if (state.ordersDone >= 3) award('orders3');
+    if (state.coins >= 200) award('rich');
+    if (state.harvestedTotal >= 20) award('harvest20');
+    if (state.pestsCleared >= 5) award('pest');
+    if (new Set(state.plots.map((p) => p.crop).filter(Boolean)).size >= 6) award('rainbow');
   }
 
   function spendEnergy(amount) {
@@ -131,9 +158,11 @@ export function createWorld(random) {
     plot.crop = state.seedId;
     plot.growth = 0;
     plot.weed = false;
+    plot.pest = false;
     plot.fertilized = false;
     plot.sparkle = 0.6;
     say(`Planted ${CROP_BY_ID[state.seedId].name}. Keep its soil moist! 🌱`);
+    checkFeats();
     return EVENT_PLANT;
   }
 
@@ -141,7 +170,7 @@ export function createWorld(random) {
   function water(index) {
     const plot = plots[index];
     if (!spendEnergy(2)) return EVENT_DENIED;
-    plot.moisture = Math.min(100, plot.moisture + 45);
+    plot.moisture = Math.min(100, plot.moisture + (state.goldenCan ? 85 : 45));
     state.gardener.watering = 0.7;
     if (plot.crop) say(`${CROP_BY_ID[plot.crop].name} watered. 💧`);
     else say('The soil drinks it in. 💧');
@@ -158,14 +187,23 @@ export function createWorld(random) {
     harvest[plot.crop] += 1;
     state.harvestedTotal += 1;
     const bonus = plot.fertilized ? Math.ceil(crop.sell * 0.5) : 0;
-    plot.crop = null; plot.growth = 0; plot.weed = false; plot.fertilized = false; plot.sparkle = 0.8;
+    plot.crop = null; plot.growth = 0; plot.weed = false; plot.pest = false; plot.fertilized = false; plot.sparkle = 0.8;
     say(`Harvested ${crop.name}! Sell it or fill an order.${bonus ? ' (Fertilised beds sell for more.)' : ''} 🧺`);
+    checkFeats();
     return EVENT_HARVEST;
   }
 
-  /** Tend: pull weeds, or fertilise a growing crop when the bed is clean. */
+  /** Tend: clear a pest first, then weeds, else fertilise a growing crop. */
   function tend(index) {
     const plot = plots[index];
+    if (plot.pest) {
+      if (!spendEnergy(3)) return EVENT_DENIED;
+      plot.pest = false;
+      state.pestsCleared += 1;
+      say('Pests shooed away with a ladybird escort! 🐞');
+      checkFeats();
+      return EVENT_TEND;
+    }
     if (plot.weed) {
       if (!spendEnergy(3)) return EVENT_DENIED;
       plot.weed = false;
@@ -207,6 +245,17 @@ export function createWorld(random) {
     return EVENT_BUY;
   }
 
+  /** Buy the Golden Can upgrade: every watering after this fills the bed. */
+  function buyGoldenCan() {
+    if (state.goldenCan) { say('The Golden Can already hangs by the shed door.'); return EVENT_DENIED; }
+    if (state.coins < GOLD_CAN_COST) { say(`The Golden Can costs ${GOLD_CAN_COST} coins.`); return EVENT_DENIED; }
+    state.coins -= GOLD_CAN_COST;
+    state.spentTotal += GOLD_CAN_COST;
+    state.goldenCan = true;
+    award('goldcan');
+    return EVENT_BUY;
+  }
+
   /** Sell one harvested item of `cropId` at the plain market price. */
   function sellHarvest(cropId) {
     if (harvest[cropId] <= 0) return EVENT_DENIED;
@@ -230,6 +279,7 @@ export function createWorld(random) {
         state.earnedTotal += order.reward;
         state.ordersDone += 1;
         say(`Order delivered! +${order.reward} coins bonus. 🎉`, 5);
+        checkFeats();
         return EVENT_ORDER;
       }
     }
@@ -301,10 +351,15 @@ export function createWorld(random) {
       plot.moisture = Math.max(0, Math.min(100, plot.moisture - weather.dry * CROP_BY_ID[plot.crop ?? 'carrot'].thirst * dt * 1.6));
       if (!plot.crop || stageOf(plot) >= 3) continue;
       if (plot.moisture >= 25) {
-        const rate = weather.growth * (plot.weed ? 0.35 : 1) * (plot.fertilized ? 1.25 : 1);
+        const rate = weather.growth * seasonOf(state.day).growth
+          * (plot.weed ? 0.35 : 1) * (plot.pest ? 0.3 : 1) * (plot.fertilized ? 1.25 : 1);
         plot.growth += rate * dt;
       }
       if (!plot.weed && random() < dt * 0.006) plot.weed = true;
+      if (!plot.pest && random() < dt * 0.0035) {
+        plot.pest = true;
+        say(`Aphids on the ${CROP_BY_ID[plot.crop].name}! Tend the bed (T) to clear them. 🐛`, 5);
+      }
     }
     if (state.dayTime >= DAY_SECONDS) return nextDay();
     return EVENT_NONE;
@@ -312,9 +367,9 @@ export function createWorld(random) {
 
   /** Score for the end screen: coins banked plus everything earned. */
   function score() {
-    return state.coins + state.ordersDone * 25 + state.harvestedTotal * 2;
+    return state.coins + state.ordersDone * 25 + state.harvestedTotal * 2 + state.feats.length * 15;
   }
 
   reset();
-  return { state, reset, step, plant, water, harvestPlot, tend, useTool, buySeed, sellHarvest, deliverOrders, nextDay, score };
+  return { state, reset, step, plant, water, harvestPlot, tend, useTool, buySeed, sellHarvest, buyGoldenCan, deliverOrders, nextDay, score };
 }
